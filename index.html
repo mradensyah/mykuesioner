@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuesioner Penelitian Makanan Halal - Mahasiswa UBB</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            emerald: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+              950: '#022c22',
+            },
+            gold: {
+              100: '#fef3c7',
+              200: '#fde68a',
+              300: '#fcd34d',
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js untuk visualisasi ringkasan di Dashboard -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Three.js untuk latar belakang partikel & elemen 3D mengambang -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --bg-gradient: radial-gradient(circle at 15% 15%, #ecfdf5 0%, #f8fafc 45%, #fffbeb 100%);
+    }
+
+    body {
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Canvas 3D di latar belakang */
+    #bg-3d-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+
+    /* Efek ikon 3D melayang (CSS Keyframes) */
+    @keyframes float3d {
+      0%, 100% {
+        transform: translateY(0px) rotateZ(0deg) scale(1);
+      }
+      50% {
+        transform: translateY(-18px) rotateZ(6deg) scale(1.05);
+      }
+    }
+
+    @keyframes float3dReverse {
+      0%, 100% {
+        transform: translateY(0px) rotateZ(0deg) scale(1);
+      }
+      50% {
+        transform: translateY(16px) rotateZ(-6deg) scale(0.96);
+      }
+    }
+
+    .floating-badge {
+      position: fixed;
+      z-index: 1;
+      pointer-events: none;
+      filter: drop-shadow(0 18px 25px rgba(6, 78, 59, 0.14));
+      backdrop-filter: blur(8px);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 1.25rem;
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #064e3b;
+      transition: transform 0.3s ease;
+    }
+
+    .float-1 { top: 14%; left: 3%; animation: float3d 6s ease-in-out infinite; }
+    .float-2 { top: 22%; right: 3%; animation: float3dReverse 7.2s ease-in-out infinite; }
+    .float-3 { bottom: 18%; left: 3.5%; animation: float3dReverse 6.8s ease-in-out infinite; }
+    .float-4 { bottom: 12%; right: 3.5%; animation: float3d 8s ease-in-out infinite; }
+
+    /* Efek Kartu 3D Tilt */
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, box-shadow 0.25s ease;
+      will-change: transform;
+    }
+
+    .tilt-card:hover {
+      box-shadow: 0 24px 48px -12px rgba(6, 78, 59, 0.18), 0 0 0 1px rgba(16, 185, 129, 0.18);
+    }
+
+    /* Transisi 3D antar langkah kuesioner */
+    .step-section {
+      display: none;
+      opacity: 0;
+      transform: perspective(1200px) translateY(20px) rotateX(-3deg) scale(0.985);
+      transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .step-section.active {
+      display: block;
+      opacity: 1;
+      transform: perspective(1200px) translateY(0) rotateX(0deg) scale(1);
+    }
+
+    /* Glassmorphism panel */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 20px 50px -15px rgba(6, 78, 59, 0.12);
+    }
+
+    /* Custom Likert Radio Button */
+    .likert-option input:checked + label {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      color: #ffffff;
+      border-color: #047857;
+      box-shadow: 0 8px 18px -4px rgba(5, 150, 105, 0.45);
+      transform: translateY(-2px) scale(1.03);
+    }
+
+    .likert-option label {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Scrollbar halus untuk tabel tabulasi */
+    .custom-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #ecfdf5;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #10b981;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #047857;
+    }
+
+    /* Hide floating badges on small mobile screens to keep UI clean */
+    @media (max-width: 1024px) {
+      .floating-badge {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- Background 3D Canvas (Three.js) -->
+  <canvas id="bg-3d-canvas"></canvas>
+
+  <!-- Floating 3D-Styled Theme Badges (Desktop) -->
+  <div class="floating-badge float-1">
+    <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base">🌙</span>
+    <div>
+      <div class="text-[11px] text-emerald-600 uppercase tracking-wider font-bold">Makanan Halal</div>
+      <div class="text-xs font-semibold text-slate-700">Thayyib & Terjamin</div>
+    </div>
+  </div>
+  <div class="floating-badge float-2">
+    <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-base">💰</span>
+    <div>
+      <div class="text-[11px] text-amber-600 uppercase tracking-wider font-bold">Harga & Pendapatan</div>
+      <div class="text-xs font-semibold text-slate-700">Daya Beli Mahasiswa</div>
+    </div>
+  </div>
+  <div class="floating-badge float-3">
+    <span class="w-8 h-8 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-base">🥗</span>
+    <div>
+      <div class="text-[11px] text-teal-600 uppercase tracking-wider font-bold">Gaya Hidup Halal</div>
+      <div class="text-xs font-semibold text-slate-700">Sehat & Berkualitas</div>
+    </div>
+  </div>
+  <div class="floating-badge float-4">
+    <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base">📈</span>
+    <div>
+      <div class="text-[11px] text-emerald-600 uppercase tracking-wider font-bold">Permintaan Halal</div>
+      <div class="text-xs font-semibold text-slate-700">Preferensi & Konsumsi</div>
+    </div>
+  </div>
+
+  <!-- Navbar / Navigasi Atas -->
+  <header class="sticky top-0 z-40 px-4 pt-3 pb-2">
+    <div class="max-w-7xl mx-auto glass-panel rounded-2xl px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-amber-300 flex items-center justify-center shadow-lg shadow-emerald-900/20 font-display font-extrabold text-lg">
+            H+
+          </div>
+          <div>
+            <h1 class="font-display font-bold text-emerald-950 text-sm sm:text-base leading-tight">
+              Riset Konsumsi Halal UBB
+            </h1>
+            <p class="text-[11px] text-slate-500 font-medium">
+              Muhamad Radensyah &bull; NIM 3032311092
+            </p>
+          </div>
+        </div>
+        <!-- Live status pill -->
+        <div id="sync-status" class="flex sm:hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-700">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          Connecting...
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="flex items-center gap-2 bg-emerald-50/80 p-1 rounded-xl border border-emerald-100 w-full sm:w-auto">
+        <button id="btn-mode-form" onclick="switchMode('form')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white shadow-md shadow-emerald-600/25 flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          Isi Kuesioner
+        </button>
+        <button id="btn-mode-dashboard" onclick="switchMode('dashboard')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-emerald-800 hover:bg-white/70 flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span id="nav-dash-label">Login Peneliti</span>
+          <span id="nav-count-badge" class="hidden ml-0.5 px-2 py-0.5 text-[10px] rounded-full bg-amber-400 text-emerald-950 font-bold">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-10 max-w-7xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- ========================================================= -->
+    <!-- MODE 1: FORM KUESIONER PENELITIAN                         -->
+    <!-- ========================================================= -->
+    <section id="view-form" class="max-w-4xl mx-auto">
+
+      <!-- Progress Bar -->
+      <div id="progress-container" class="glass-panel rounded-2xl p-4 mb-6 hidden">
+        <div class="flex items-center justify-between text-xs font-semibold text-emerald-900 mb-2">
+          <span id="progress-label">Bagian 1 dari 8</span>
+          <span id="progress-percent" class="text-emerald-600">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-emerald-100 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-500 via-emerald-600 to-amber-400 rounded-full transition-all duration-500" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- STEP 0: Kata Pengantar & Persetujuan -->
+      <div id="step-0" class="step-section active glass-panel tilt-card rounded-3xl p-6 sm:p-10 relative overflow-hidden">
+        <div class="absolute -top-20 -right-20 w-64 h-64 bg-emerald-200/40 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-20 -left-20 w-64 h-64 bg-amber-200/40 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100/90 border border-emerald-200 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Kuesioner Penelitian Skripsi &bull; FEB UBB
+          </div>
+
+          <h2 class="font-display text-2xl sm:text-3xl md:text-4xl font-extrabold text-emerald-950 leading-tight mb-4">
+            Pengaruh Harga, Pendapatan, Preferensi Konsumen, dan Gaya Hidup terhadap Konsumsi Makanan Halal pada Mahasiswa Universitas Bangka Belitung
+          </h2>
+
+          <div class="flex flex-wrap items-center gap-3 mb-6 text-xs sm:text-sm text-slate-600 bg-white/70 border border-emerald-100 rounded-2xl p-3.5">
+            <span class="font-semibold text-emerald-800">Peneliti:</span> Muhamad Radensyah (NIM 3032311092)
+            <span class="text-slate-300">|</span>
+            <span>Program Studi Ekonomi, Fakultas Ekonomi dan Bisnis, Universitas Bangka Belitung</span>
+          </div>
+
+          <div class="space-y-4 text-slate-700 text-sm sm:text-base leading-relaxed mb-6">
+            <p class="font-semibold text-emerald-900">Saudara/i yang terhormat,</p>
+            <p>
+              Saya Muhamad Radensyah, mahasiswa Program Studi Ekonomi Universitas Bangka Belitung, sedang melakukan penelitian untuk penyusunan skripsi. Penelitian ini bertujuan mengetahui pengaruh harga, pendapatan, preferensi konsumen, dan gaya hidup terhadap konsumsi makanan halal pada mahasiswa.
+            </p>
+            <p class="font-medium">Kesediaan Saudara/i mengisi kuesioner ini sangat berarti. Perlu diketahui bahwa:</p>
+            <ul class="space-y-2.5 bg-emerald-50/70 border border-emerald-100 rounded-2xl p-4 sm:p-5 text-sm">
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5">✓</span>
+                <span>Tidak ada jawaban benar atau salah. Jawablah sesuai kondisi dan pendapat Saudara/i yang sebenarnya.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5">✓</span>
+                <span>Seluruh jawaban dijamin kerahasiaannya dan hanya digunakan untuk kepentingan akademik.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5">✓</span>
+                <span>Pengisian membutuhkan waktu sekitar 10 sampai 15 menit.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5">✓</span>
+                <span>Partisipasi bersifat sukarela.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Petunjuk Singkat Skala -->
+          <div class="mb-6 bg-amber-50/80 border border-amber-200 rounded-2xl p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-2">Petunjuk Skala Penilaian (Bagian D – G)</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+              <div class="bg-white rounded-xl py-2 px-2 border border-amber-100"><span class="font-bold text-emerald-700">4 = SS</span><div class="text-slate-500">Sangat Setuju</div></div>
+              <div class="bg-white rounded-xl py-2 px-2 border border-amber-100"><span class="font-bold text-emerald-600">3 = S</span><div class="text-slate-500">Setuju</div></div>
+              <div class="bg-white rounded-xl py-2 px-2 border border-amber-100"><span class="font-bold text-amber-600">2 = TS</span><div class="text-slate-500">Tidak Setuju</div></div>
+              <div class="bg-white rounded-xl py-2 px-2 border border-amber-100"><span class="font-bold text-rose-600">1 = STS</span><div class="text-slate-500">Sangat Tidak Setuju</div></div>
+            </div>
+            <p class="text-[11px] text-amber-900 mt-2.5">
+              *Skala ini sengaja tidak memuat pilihan Netral. Makanan halal yang dimaksud adalah makanan yang diperbolehkan menurut syariat Islam, baik dari segi bahan, proses pengolahan, maupun penyajiannya.
+            </p>
+          </div>
+
+          <!-- Checkbox Persetujuan -->
+          <label class="flex items-start gap-3 p-4 rounded-2xl border-2 border-emerald-200 bg-white cursor-pointer hover:border-emerald-400 transition mb-6">
+            <input type="checkbox" id="consent-check" class="w-5 h-5 mt-0.5 accent-emerald-600 rounded cursor-pointer" />
+            <span class="text-sm font-semibold text-emerald-950">
+              Saya telah membaca penjelasan di atas dan bersedia menjadi responden penelitian ini.
+            </span>
+          </label>
+
+          <button onclick="startQuestionnaire()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-display font-bold text-base shadow-xl shadow-emerald-700/25 transform hover:-translate-y-0.5 transition flex items-center justify-center gap-2">
+            Mulai Mengisi Kuesioner
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 1: Bagian A - Pertanyaan Penyaring -->
+      <div id="step-1" class="step-section glass-panel rounded-3xl p-6 sm:p-8">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">BAGIAN A</span>
+          <span class="text-xs font-medium text-slate-500">Pertanyaan Penyaring</span>
+        </div>
+        <h3 class="font-display text-xl sm:text-2xl font-bold text-emerald-950 mb-2">Kriteria Responden</h3>
+        <p class="text-sm text-slate-600 mb-6">Bagian ini memastikan Saudara/i memenuhi kriteria responden. Jika salah satu jawaban "Tidak", pengisian cukup sampai di sini.</p>
+
+        <div class="space-y-4">
+          <!-- A1 -->
+          <div class="bg-white/90 border border-emerald-100 rounded-2xl p-5">
+            <p class="font-semibold text-slate-800 text-sm sm:text-base mb-4">
+              <span class="text-emerald-700 font-bold mr-1">A1.</span> Apakah Saudara/i mahasiswa aktif program sarjana (S1) Universitas Bangka Belitung?
+            </p>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="likert-option">
+                <input type="radio" name="A1" id="A1-ya" value="Ya" class="hidden" />
+                <label for="A1-ya" class="block text-center py-3 px-4 rounded-xl border-2 border-slate-200 font-semibold text-sm cursor-pointer hover:border-emerald-400">Ya</label>
+              </div>
+              <div class="likert-option">
+                <input type="radio" name="A1" id="A1-tidak" value="Tidak" class="hidden" />
+                <label for="A1-tidak" class="block text-center py-3 px-4 rounded-xl border-2 border-slate-200 font-semibold text-sm cursor-pointer hover:border-rose-400">Tidak</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- A2 -->
+          <div class="bg-white/90 border border-emerald-100 rounded-2xl p-5">
+            <p class="font-semibold text-slate-800 text-sm sm:text-base mb-4">
+              <span class="text-emerald-700 font-bold mr-1">A2.</span> Apakah Saudara/i mengonsumsi atau pernah mengonsumsi makanan halal?
+            </p>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="likert-option">
+                <input type="radio" name="A2" id="A2-ya" value="Ya" class="hidden" />
+                <label for="A2-ya" class="block text-center py-3 px-4 rounded-xl border-2 border-slate-200 font-semibold text-sm cursor-pointer hover:border-emerald-400">Ya</label>
+              </div>
+              <div class="likert-option">
+                <input type="radio" name="A2" id="A2-tidak" value="Tidak" class="hidden" />
+                <label for="A2-tidak" class="block text-center py-3 px-4 rounded-xl border-2 border-slate-200 font-semibold text-sm cursor-pointer hover:border-rose-400">Tidak</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-4 mt-8">
+          <button onclick="goStep(0)" class="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition">Kembali</button>
+          <button onclick="validateStepA()" class="px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 hover:from-emerald-700 hover:to-emerald-800 transition">Lanjut ke Bagian B</button>
+        </div>
+      </div>
+
+      <!-- STEP SCREENED OUT -->
+      <div id="step-screened" class="step-section glass-panel rounded-3xl p-8 sm:p-12 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-3xl mx-auto mb-5">🙏</div>
+        <h3 class="font-display text-2xl font-bold text-emerald-950 mb-3">Terima Kasih Atas Kesediaan Anda</h3>
+        <p class="text-slate-600 text-sm sm:text-base max-w-lg mx-auto mb-6">
+          Mohon maaf, karena salah satu kriteria penyaring belum terpenuhi, pengisian kuesioner cukup sampai di sini. Kami sangat menghargai waktu dan perhatian Saudara/i.
+        </p>
+        <button onclick="resetQuestionnaire()" class="px-6 py-3 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 transition">Kembali ke Halaman Awal</button>
+      </div>
+
+      <!-- STEP 2: Bagian B - Identitas Responden -->
+      <div id="step-2" class="step-section glass-panel rounded-3xl p-6 sm:p-8">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">BAGIAN B</span>
+          <span class="text-xs font-medium text-slate-500">Identitas Responden</span>
+        </div>
+        <h3 class="font-display text-xl sm:text-2xl font-bold text-emerald-950 mb-6">Profil Singkat Responden</h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <!-- Nama / Inisial -->
+          <div class="sm:col-span-2">
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nama / Inisial <span class="text-slate-400 font-normal">(opsional)</span></label>
+            <input type="text" id="b-nama" placeholder="Contoh: R.A. atau kosongkan" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+          </div>
+
+          <!-- Jenis Kelamin -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Jenis Kelamin <span class="text-rose-500">*</span></label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="likert-option">
+                <input type="radio" name="b-jk" id="jk-l" value="Laki-laki" class="hidden" />
+                <label for="jk-l" class="block text-center py-2.5 px-3 rounded-xl border-2 border-slate-200 font-semibold text-sm cursor-pointer bg-white">Laki-laki</label>
+              </div>
+              <div class="likert-option">
+                <input type="radio" name="b-jk" id="jk-p" value="Perempuan" class="hidden" />
+                <label for="jk-p" class="block text-center py-2.5 px-3 rounded-xl border-2 border-slate-200 font-semibold text-sm cursor-pointer bg-white">Perempuan</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Usia -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Usia (tahun) <span class="text-rose-500">*</span></label>
+            <input type="number" id="b-usia" min="16" max="40" placeholder="Contoh: 20" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+          </div>
+
+          <!-- Fakultas -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Fakultas <span class="text-rose-500">*</span></label>
+            <select id="b-fakultas" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+              <option value="">-- Pilih Fakultas --</option>
+              <option value="FEB">Fakultas Ekonomi dan Bisnis (FEB)</option>
+              <option value="FPPK">Fakultas Pertanian, Perikanan, dan Kelautan (FPPK)</option>
+              <option value="FST">Fakultas Sains dan Teknik (FST)</option>
+              <option value="FH">Fakultas Hukum (FH)</option>
+              <option value="FISIP">Fakultas Ilmu Sosial dan Ilmu Politik (FISIP)</option>
+              <option value="FKIK">Fakultas Kedokteran dan Ilmu Kesehatan (FKIK)</option>
+            </select>
+          </div>
+
+          <!-- Angkatan -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Angkatan (Tahun Masuk) <span class="text-rose-500">*</span></label>
+            <input type="number" id="b-angkatan" min="2018" max="2026" placeholder="Contoh: 2023" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+          </div>
+
+          <!-- Tempat Tinggal -->
+          <div class="sm:col-span-2">
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Tempat Tinggal Selama Kuliah <span class="text-rose-500">*</span></label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div class="likert-option">
+                <input type="radio" name="b-tinggal" id="tt-ortu" value="Bersama orang tua/keluarga" class="hidden" onchange="toggleOtherResidence()" />
+                <label for="tt-ortu" class="block text-center py-2.5 px-3 rounded-xl border-2 border-slate-200 font-semibold text-xs sm:text-sm cursor-pointer bg-white">Bersama orang tua/keluarga</label>
+              </div>
+              <div class="likert-option">
+                <input type="radio" name="b-tinggal" id="tt-kos" value="Kos/kontrakan" class="hidden" onchange="toggleOtherResidence()" />
+                <label for="tt-kos" class="block text-center py-2.5 px-3 rounded-xl border-2 border-slate-200 font-semibold text-xs sm:text-sm cursor-pointer bg-white">Kos/kontrakan</label>
+              </div>
+              <div class="likert-option">
+                <input type="radio" name="b-tinggal" id="tt-asrama" value="Asrama" class="hidden" onchange="toggleOtherResidence()" />
+                <label for="tt-asrama" class="block text-center py-2.5 px-3 rounded-xl border-2 border-slate-200 font-semibold text-xs sm:text-sm cursor-pointer bg-white">Asrama</label>
+              </div>
+              <div class="likert-option">
+                <input type="radio" name="b-tinggal" id="tt-lainnya" value="Lainnya" class="hidden" onchange="toggleOtherResidence()" />
+                <label for="tt-lainnya" class="block text-center py-2.5 px-3 rounded-xl border-2 border-slate-200 font-semibold text-xs sm:text-sm cursor-pointer bg-white">Lainnya</label>
+              </div>
+            </div>
+            <input type="text" id="b-tinggal-lain" placeholder="Sebutkan tempat tinggal lainnya..." class="hidden mt-3 w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-4 mt-8">
+          <button onclick="goStep(1)" class="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition">Kembali</button>
+          <button onclick="validateStepB()" class="px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 hover:from-emerald-700 hover:to-emerald-800 transition">Lanjut ke Bagian C</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Bagian C - Pendapatan (X2) -->
+      <div id="step-3" class="step-section glass-panel rounded-3xl p-6 sm:p-8">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">BAGIAN C</span>
+          <span class="text-xs font-medium text-slate-500">Variabel Pendapatan (X2)</span>
+        </div>
+        <h3 class="font-display text-xl sm:text-2xl font-bold text-emerald-950 mb-2">Pendapatan Rata-Rata Per Bulan</h3>
+        <p class="text-sm text-slate-600 mb-6">Isilah jumlah uang yang Saudara/i terima rata-rata dalam satu bulan dalam rupiah. Tulis angka saja tanpa titik atau koma. Jika tidak ada, tulis 0.</p>
+
+        <div class="space-y-4">
+          <div class="bg-white/90 border border-emerald-100 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <label for="c1" class="text-sm font-semibold text-slate-800"><span class="text-emerald-700 font-bold mr-1">C1.</span> Uang saku/kiriman dari orang tua atau keluarga</label>
+            <div class="relative w-full sm:w-56">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">Rp</span>
+              <input type="number" id="c1" min="0" value="0" oninput="calcTotalIncome()" class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-semibold text-right" />
+            </div>
+          </div>
+
+          <div class="bg-white/90 border border-emerald-100 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <label for="c2" class="text-sm font-semibold text-slate-800"><span class="text-emerald-700 font-bold mr-1">C2.</span> Beasiswa</label>
+            <div class="relative w-full sm:w-56">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">Rp</span>
+              <input type="number" id="c2" min="0" value="0" oninput="calcTotalIncome()" class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-semibold text-right" />
+            </div>
+          </div>
+
+          <div class="bg-white/90 border border-emerald-100 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <label for="c3" class="text-sm font-semibold text-slate-800"><span class="text-emerald-700 font-bold mr-1">C3.</span> Penghasilan dari pekerjaan sampingan atau usaha</label>
+            <div class="relative w-full sm:w-56">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">Rp</span>
+              <input type="number" id="c3" min="0" value="0" oninput="calcTotalIncome()" class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-semibold text-right" />
+            </div>
+          </div>
+
+          <!-- C4 Auto Calculate -->
+          <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+            <div>
+              <div class="text-xs uppercase tracking-wider text-amber-300 font-bold mb-0.5">C4 &bull; Total Otomatis (C1 + C2 + C3)</div>
+              <div class="text-sm font-medium text-emerald-100">Total seluruh penerimaan per bulan</div>
+            </div>
+            <div id="c4-display" class="font-display text-2xl font-extrabold text-amber-300">Rp 0</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-4 mt-8">
+          <button onclick="goStep(2)" class="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition">Kembali</button>
+          <button onclick="validateStepC()" class="px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 hover:from-emerald-700 hover:to-emerald-800 transition">Lanjut ke Bagian D</button>
+        </div>
+      </div>
+
+      <!-- STEP 4: Bagian D - Harga (X1) -->
+      <div id="step-4" class="step-section glass-panel rounded-3xl p-6 sm:p-8">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">BAGIAN D</span>
+          <span class="text-xs font-medium text-slate-500">Variabel Harga (X1)</span>
+        </div>
+        <h3 class="font-display text-xl sm:text-2xl font-bold text-emerald-950 mb-2">Persepsi Harga Makanan Halal</h3>
+        <p class="text-sm text-slate-600 mb-6">Pernyataan berikut berkaitan dengan harga makanan halal yang biasa Saudara/i beli dan konsumsi. (SS=4, S=3, TS=2, STS=1)</p>
+        <div id="container-H" class="space-y-4"></div>
+        <div class="flex items-center justify-between gap-4 mt-8">
+          <button onclick="goStep(3)" class="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition">Kembali</button>
+          <button onclick="validateLikertStep('H', 5)" class="px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 hover:from-emerald-700 hover:to-emerald-800 transition">Lanjut ke Bagian E</button>
+        </div>
+      </div>
+
+      <!-- STEP 5: Bagian E - Preferensi Konsumen (X3) -->
+      <div id="step-5" class="step-section glass-panel rounded-3xl p-6 sm:p-8">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">BAGIAN E</span>
+          <span class="text-xs font-medium text-slate-500">Variabel Preferensi Konsumen (X3)</span>
+        </div>
+        <h3 class="font-display text-xl sm:text-2xl font-bold text-emerald-950 mb-2">Preferensi terhadap Makanan Halal</h3>
+        <p class="text-sm text-slate-600 mb-6">Pernyataan berikut berkaitan dengan tingkat kesukaan Saudara/i terhadap makanan halal. (SS=4, S=3, TS=2, STS=1)</p>
+        <div id="container-P" class="space-y-4"></div>
+        <div class="flex items-center justify-between gap-4 mt-8">
+          <button onclick="goStep(4)" class="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition">Kembali</button>
+          <button onclick="validateLikertStep('P', 6)" class="px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 hover:from-emerald-700 hover:to-emerald-800 transition">Lanjut ke Bagian F</button>
+        </div>
+      </div>
+
+      <!-- STEP 6: Bagian F - Gaya Hidup (X4) -->
+      <div id="step-6" class="step-section glass-panel rounded-3xl p-6 sm:p-8">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">BAGIAN F</span>
+          <span class="text-xs font-medium text-slate-500">Variabel Gaya Hidup (X4)</span>
+        </div>
+        <h3 class="font-display text-xl sm:text-2xl font-bold text-emerald-950 mb-2">Gaya Hidup Halal</h3>
+        <p class="text-sm text-slate-600 mb-6">Pernyataan berikut berkaitan dengan aktivitas, minat, dan pendapat Saudara/i dalam kehidupan sehari-hari terkait makanan halal. (SS=4, S=3, TS=2, STS=1)</p>
+        <div id="container-G" class="space-y-4"></div>
+        <div class="flex items-center justify-between gap-4 mt-8">
+          <button onclick="goStep(5)" class="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition">Kembali</button>
+          <button onclick="validateLikertStep('G', 7)" class="px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 hover:from-emerald-700 hover:to-emerald-800 transition">Lanjut ke Bagian G</button>
+        </div>
+      </div>
+
+      <!-- STEP 7: Bagian G - Konsumsi Makanan Halal (Y) -->
+      <div id="step-7" class="step-section glass-panel rounded-3xl p-6 sm:p-8">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">BAGIAN G</span>
+          <span class="text-xs font-medium text-slate-500">Variabel Konsumsi Makanan Halal (Y)</span>
+        </div>
+        <h3 class="font-display text-xl sm:text-2xl font-bold text-emerald-950 mb-2">Perilaku Konsumsi Makanan Halal</h3>
+        <p class="text-sm text-slate-600 mb-6">Pernyataan berikut berkaitan dengan perilaku Saudara/i dalam memilih, membeli, dan mengonsumsi makanan halal. (SS=4, S=3, TS=2, STS=1)</p>
+        <div id="container-Y" class="space-y-4"></div>
+        <div class="flex items-center justify-between gap-4 mt-8">
+          <button onclick="goStep(6)" class="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition">Kembali</button>
+          <button id="btn-submit" onclick="submitQuestionnaire()" class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-700 to-amber-500 text-white font-display font-bold text-sm shadow-xl shadow-emerald-700/30 hover:opacity-95 transition flex items-center gap-2">
+            Kirim Jawaban Kuesioner
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 8: Sukses -->
+      <div id="step-8" class="step-section glass-panel rounded-3xl p-8 sm:p-12 text-center">
+        <div class="w-20 h-20 rounded-3xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white flex items-center justify-center text-4xl mx-auto mb-6 shadow-xl shadow-emerald-600/30">
+          ✓
+        </div>
+        <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-950 mb-3">Terima Kasih Banyak!</h3>
+        <p class="text-slate-600 text-sm sm:text-base max-w-xl mx-auto mb-6">
+          Jawaban Saudara/i telah berhasil disimpan secara otomatis ke dalam sistem tabulasi penelitian. Kontribusi Saudara/i sangat berarti bagi kelancaran penyusunan skripsi ini.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button onclick="resetQuestionnaire()" class="px-6 py-3 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 transition">Isi Responden Baru</button>
+          <button onclick="switchMode('dashboard')" class="px-6 py-3 rounded-xl border-2 border-emerald-600 text-emerald-800 font-semibold text-sm hover:bg-emerald-50 transition">Lihat Dashboard & Tabulasi</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODE 2: DASHBOARD & TABULASI PEMILIK                      -->
+    <!-- ========================================================= -->
+    <section id="view-dashboard" class="hidden space-y-6">
+      <!-- Header Dashboard -->
+      <div class="glass-panel rounded-3xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mb-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Real-time Firestore Sync
+          </div>
+          <h2 class="font-display text-2xl font-extrabold text-emerald-950">Dashboard & Tabulasi Data Peneliti</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            Pemantauan otomatis seluruh responden &bull; Login sebagai: <strong id="admin-email-display" class="text-emerald-800">-</strong>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="exportToCSV()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Export CSV (Siap Olah SPSS/Excel)
+          </button>
+          <button onclick="openDeleteModal()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs sm:text-sm font-semibold flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            Hapus Data
+          </button>
+          <button onclick="logoutAdmin()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- 3D Stat Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div class="glass-panel tilt-card rounded-2xl p-4 border-l-4 border-l-emerald-600">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Responden</div>
+          <div id="stat-total" class="font-display text-2xl font-extrabold text-emerald-950 mt-1">0</div>
+          <div class="text-[11px] text-emerald-600 font-medium mt-0.5">Mahasiswa Aktif UBB</div>
+        </div>
+        <div class="glass-panel tilt-card rounded-2xl p-4 border-l-4 border-l-amber-500">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rata-rata Pendapatan</div>
+          <div id="stat-income" class="font-display text-lg font-extrabold text-emerald-950 mt-1">Rp 0</div>
+          <div class="text-[11px] text-amber-600 font-medium mt-0.5">C4 per bulan</div>
+        </div>
+        <div class="glass-panel tilt-card rounded-2xl p-4 border-l-4 border-l-teal-500">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rata-rata Harga (X1)</div>
+          <div id="stat-x1" class="font-display text-2xl font-extrabold text-emerald-950 mt-1">0.0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Rentang 8–32</div>
+        </div>
+        <div class="glass-panel tilt-card rounded-2xl p-4 border-l-4 border-l-emerald-500">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rata-rata Preferensi (X3)</div>
+          <div id="stat-x3" class="font-display text-2xl font-extrabold text-emerald-950 mt-1">0.0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Rentang 10–40</div>
+        </div>
+        <div class="glass-panel tilt-card rounded-2xl p-4 border-l-4 border-l-cyan-500">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rata-rata Gaya Hidup (X4)</div>
+          <div id="stat-x4" class="font-display text-2xl font-extrabold text-emerald-950 mt-1">0.0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Rentang 8–32</div>
+        </div>
+        <div class="glass-panel tilt-card rounded-2xl p-4 border-l-4 border-l-amber-400">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rata-rata Konsumsi (Y)</div>
+          <div id="stat-y" class="font-display text-2xl font-extrabold text-emerald-950 mt-1">0.0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Rentang 7–28</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-panel rounded-3xl p-5">
+          <h3 class="font-display font-bold text-emerald-950 text-sm mb-3">Rata-Rata Skor Variabel Penelitian</h3>
+          <div class="h-64">
+            <canvas id="chart-scores"></canvas>
+          </div>
+        </div>
+        <div class="glass-panel rounded-3xl p-5">
+          <h3 class="font-display font-bold text-emerald-950 text-sm mb-3">Sebaran Responden per Fakultas</h3>
+          <div class="h-64">
+            <canvas id="chart-faculty"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabulasi Data Lengkap -->
+      <div class="glass-panel rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <h3 class="font-display font-bold text-emerald-950 text-base">Tabel Tabulasi Data Lengkap</h3>
+          <span class="text-xs text-slate-500">Geser ke samping untuk melihat seluruh butir H1–H8, P1–P10, G1–G8, Y1–Y7</span>
+        </div>
+
+        <div class="overflow-x-auto custom-scroll rounded-2xl border border-emerald-100 bg-white">
+          <table class="w-full text-xs text-left whitespace-nowrap">
+            <thead class="bg-emerald-900 text-white font-semibold" id="tabulation-thead">
+              <!-- Generated by JS -->
+            </thead>
+            <tbody id="tabulation-tbody" class="divide-y divide-emerald-50 text-slate-700">
+              <tr>
+                <td colspan="50" class="py-10 text-center text-slate-400">Belum ada data responden.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Custom Modal Alert / Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm glass-panel rounded-2xl px-4 py-3 shadow-2xl border-l-4 border-l-emerald-600 text-sm font-semibold text-emerald-950 flex items-center gap-2.5">
+    <span id="toast-icon">ℹ️</span>
+    <span id="toast-msg">Pesan</span>
+  </div>
+
+  <!-- Custom Delete Confirmation Modal -->
+  <div id="delete-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl mb-4">⚠️</div>
+      <h3 class="font-display text-lg font-bold text-slate-900 mb-2">Hapus Semua Data Tabulasi?</h3>
+      <p class="text-sm text-slate-600 mb-6">Tindakan ini akan menghapus seluruh data responden yang tersimpan di tabulasi secara permanen. Pastikan Anda sudah melakukan Export CSV terlebih dahulu.</p>
+      <div class="flex items-center justify-end gap-3">
+        <button onclick="closeDeleteModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition">Batal</button>
+        <button onclick="confirmDeleteAll()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">Ya, Hapus Semua</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Login Peneliti (Firebase Authentication) -->
+  <div id="login-modal" class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
+      <button onclick="closeLoginModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm font-bold transition">✕</button>
+      <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mb-4">🔐</div>
+      <h3 class="font-display text-xl font-extrabold text-emerald-950 mb-1">Login Pemilik Kuesioner</h3>
+      <p class="text-xs sm:text-sm text-slate-600 mb-5">Masuk dengan Email & Password akun peneliti untuk membuka Dashboard & Tabulasi Data.</p>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email Peneliti</label>
+          <input type="email" id="login-email" required placeholder="nama@gmail.com" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Password</label>
+          <input type="password" id="login-password" required placeholder="Masukkan password" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+        </div>
+        <button type="submit" id="btn-login-submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-display font-bold text-sm shadow-lg shadow-emerald-600/25 transition">
+          Masuk ke Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase & Application Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== DATA PERNYATAAN KUESIONER ====================
+    const QUESTIONS = {
+      H: [
+        { id: 'H1', text: 'Harga makanan halal yang biasa saya beli sesuai dengan uang saku atau pendapatan saya.' },
+        { id: 'H2', text: 'Harga makanan halal di sekitar kampus tergolong terjangkau bagi mahasiswa.' },
+        { id: 'H3', text: 'Saya mampu membeli makanan halal setiap hari tanpa mengorbankan kebutuhan lain.' },
+        { id: 'H4', text: 'Saya tidak merasa terbebani secara keuangan ketika membeli makanan halal.' },
+        { id: 'H5', text: 'Harga makanan halal yang saya beli sebanding dengan kualitasnya (rasa, kebersihan, dan kesegaran).' },
+        { id: 'H6', text: 'Makanan halal yang berkualitas baik tersedia dengan harga yang wajar.' },
+        { id: 'H7', text: 'Harga yang saya bayarkan untuk makanan halal sesuai dengan manfaat yang saya peroleh (kenyang, bergizi, dan terjamin kehalalannya).' },
+        { id: 'H8', text: 'Menurut saya, manfaat makanan halal sepadan dengan biaya yang saya keluarkan.' }
+      ],
+      P: [
+        { id: 'P1', text: 'Saya lebih menyukai makanan yang jelas kehalalannya dibandingkan makanan yang kehalalannya tidak jelas.' },
+        { id: 'P2', text: 'Kehalalan adalah hal pertama yang saya pertimbangkan ketika memilih makanan.' },
+        { id: 'P3', text: 'Saya menyukai cita rasa makanan halal yang biasa saya konsumsi.' },
+        { id: 'P4', text: 'Variasi makanan halal yang tersedia sesuai dengan selera saya.' },
+        { id: 'P5', text: 'Saya memilih makanan halal karena kebersihannya lebih terjamin.' },
+        { id: 'P6', text: 'Menurut saya, makanan halal lebih aman dan berkualitas untuk dikonsumsi.' },
+        { id: 'P7', text: 'Makanan halal mudah saya temukan di sekitar kampus atau tempat tinggal saya.' },
+        { id: 'P8', text: 'Saya mudah memperoleh informasi mengenai kehalalan suatu makanan.' },
+        { id: 'P9', text: 'Saya merasa puas setelah mengonsumsi makanan halal.' },
+        { id: 'P10', text: 'Saya cenderung memilih kembali makanan halal yang pernah saya konsumsi.' }
+      ],
+      G: [
+        { id: 'G1', text: 'Saya terbiasa memilih tempat makan yang halal ketika makan bersama teman.' },
+        { id: 'G2', text: 'Saya membiasakan diri membeli makanan dan minuman kemasan yang berlabel halal.' },
+        { id: 'G3', text: 'Saya aktif mencari informasi kehalalan makanan melalui media sosial atau aplikasi sebelum membeli.' },
+        { id: 'G4', text: 'Saya mengikuti akun atau konten media sosial yang membahas makanan dan gaya hidup halal.' },
+        { id: 'G5', text: 'Saya tertarik dengan tren gaya hidup halal.' },
+        { id: 'G6', text: 'Saya tertarik pada pola makan yang halal sekaligus sehat dan bergizi.' },
+        { id: 'G7', text: 'Menurut saya, mengonsumsi makanan halal merupakan bagian dari identitas dan nilai yang saya anut.' },
+        { id: 'G8', text: 'Menurut saya, kehalalan makanan penting bagi kesehatan dan keamanan pangan.' }
+      ],
+      Y: [
+        { id: 'Y1', text: 'Sebelum memilih makanan, saya memeriksa label atau sertifikat halal, atau memastikan kehalalan penjualnya.' },
+        { id: 'Y2', text: 'Saya mengutamakan membeli makanan dari penjual yang jelas kehalalannya.' },
+        { id: 'Y3', text: 'Saya membeli makanan halal setiap hari atau hampir setiap hari.' },
+        { id: 'Y4', text: 'Dalam seminggu, sebagian besar makanan yang saya beli adalah makanan halal.' },
+        { id: 'Y5', text: 'Hampir seluruh makanan yang saya konsumsi sehari-hari adalah makanan halal.' },
+        { id: 'Y6', text: 'Saya mengonsumsi makanan halal pada setiap waktu makan (sarapan, makan siang, dan makan malam).' },
+        { id: 'Y7', text: 'Saya menghindari makanan yang kehalalannya masih diragukan.' }
+      ]
+    };
+
+    const LIKERT_LABELS = [
+      { score: 4, short: 'SS', full: 'Sangat Setuju' },
+      { score: 3, short: 'S', full: 'Setuju' },
+      { score: 2, short: 'TS', full: 'Tidak Setuju' },
+      { score: 1, short: 'STS', full: 'Sangat Tidak Setuju' }
+    ];
+
+    // State
+    let responsesData = [];
+    let currentStep = 0;
+    let db = null;
+    let auth = null;
+    let adminUser = null; // Menyimpan status login pemilik kuesioner (Email/Password)
+    let unsubscribeSnapshot = null;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'halal-ubb-survey';
+    let collectionPath = null;
+    let chartScoresInstance = null;
+    let chartFacultyInstance = null;
+
+    // ==================== RENDER PERTANYAAN LIKERT ====================
+    function renderLikertSection(groupKey) {
+      const container = document.getElementById(`container-${groupKey}`);
+      if (!container) return;
+      container.innerHTML = QUESTIONS[groupKey].map(q => `
+        <div class="bg-white/90 border border-emerald-100 rounded-2xl p-4 sm:p-5 hover:border-emerald-300 transition">
+          <p class="font-semibold text-slate-800 text-sm sm:text-base mb-3.5 leading-snug">
+            <span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs mr-2">${q.id}</span>
+            ${q.text}
+          </p>
+          <div class="grid grid-cols-4 gap-2">
+            ${LIKERT_LABELS.map(l => `
+              <div class="likert-option">
+                <input type="radio" name="${q.id}" id="${q.id}-${l.score}" value="${l.score}" class="hidden" />
+                <label for="${q.id}-${l.score}" class="flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-white cursor-pointer hover:border-emerald-400">
+                  <span class="font-display font-bold text-sm sm:text-base">${l.short} (${l.score})</span>
+                  <span class="text-[10px] hidden sm:inline opacity-80">${l.full}</span>
+                </label>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== FIREBASE INIT ====================
+    async function initFirebase() {
+      const statusEl = document.getElementById('sync-status');
+      try {
+        /*
+         * =========================================================================
+         * TEMPELKAN KONFIGURASI FIREBASE MILIK ANDA SENDIRI DI BAWAH INI
+         * (Bisa didapat di Firebase Console -> Project Settings -> Your Apps)
+         * =========================================================================
+         */
+        let firebaseConfig = null;
+        if (typeof __firebase_config !== 'undefined') {
+          firebaseConfig = JSON.parse(__firebase_config);
+        } else {
+          // Contoh tempat menempelkan config milik Anda sendiri saat di-hosting di GitHub/Netlify/Vercel:
+          firebaseConfig = {
+            apiKey: "AIzaSyDfMw_8RwZWtjEjSdDHK64x923UhUFvRcQ",
+           authDomain: "kuesioner-3195b.firebaseapp.com",
+           projectId: "kuesioner-3195b",
+           storageBucket: "kuesioner-3195b.firebasestorage.app",
+           messagingSenderId: "201660689650",
+           appId: "1:201660689650:web:57daeb655da342c359346b",
+         measurementId: "G-MX23HF6Y8F"
+          };
+        }
+
+        if (!firebaseConfig) {
+          if (statusEl) statusEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Demo Mode';
+          return;
+        }
+
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+        collectionPath = collection(db, 'artifacts', appId, 'public', 'data', 'halal_responses');
+
+        if (statusEl) {
+          statusEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Ready';
+        }
+
+        // Pantau status login pemilik kuesioner (Email & Password)
+        onAuthStateChanged(auth, (user) => {
+          adminUser = user;
+          updateAdminUI();
+          if (user) {
+            // Hanya baca data tabulasi dari Firestore jika pemilik sudah login
+            subscribeToResponses();
+          } else {
+            // Putuskan koneksi pembacaan data saat logout
+            if (unsubscribeSnapshot) {
+              unsubscribeSnapshot();
+              unsubscribeSnapshot = null;
+            }
+            responsesData = [];
+            updateNavBadge();
+          }
+        });
+      } catch (err) {
+        console.error('Firebase init error:', err);
+      }
+    }
+
+    function subscribeToResponses() {
+      if (!collectionPath || unsubscribeSnapshot) return;
+      unsubscribeSnapshot = onSnapshot(collectionPath, (snapshot) => {
+        responsesData = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        responsesData.sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+        updateNavBadge();
+        renderDashboard();
+      }, (err) => {
+        console.error('Firestore listener error:', err);
+        showToast('Akses baca ditolak. Pastikan akun email Anda memiliki izin di Firestore Rules.', '⚠️');
+      });
+    }
+
+    function updateAdminUI() {
+      const label = document.getElementById('nav-dash-label');
+      const badge = document.getElementById('nav-count-badge');
+      const emailDisplay = document.getElementById('admin-email-display');
+      if (adminUser) {
+        label.textContent = 'Dashboard & Tabulasi';
+        badge.classList.remove('hidden');
+        emailDisplay.textContent = adminUser.email || 'Pemilik';
+      } else {
+        label.textContent = 'Login Peneliti';
+        badge.classList.add('hidden');
+        emailDisplay.textContent = '-';
+      }
+    }
+
+    window.openLoginModal = function() {
+      document.getElementById('login-modal').classList.remove('hidden');
+    };
+    window.closeLoginModal = function() {
+      document.getElementById('login-modal').classList.add('hidden');
+    };
+
+    window.handleAdminLogin = async function(e) {
+      e.preventDefault();
+      if (!auth) {
+        showToast('Firebase belum dikonfigurasi. Tempelkan firebaseConfig Anda terlebih dahulu.', '⚠️');
+        return;
+      }
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('btn-login-submit');
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        closeLoginModal();
+        document.getElementById('login-password').value = '';
+        showToast('Berhasil login sebagai peneliti!', '✅');
+        switchMode('dashboard');
+      } catch (err) {
+        console.error(err);
+        showToast('Email atau password salah. Silakan coba lagi.', '❌');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk ke Dashboard';
+      }
+    };
+
+    window.logoutAdmin = async function() {
+      if (!auth) return;
+      try {
+        await signOut(auth);
+        showToast('Anda telah logout dari Dashboard Peneliti.', '👋');
+        switchMode('form');
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    // ==================== NAVIGASI & STEP ====================
+    window.switchMode = function(mode) {
+      // Cegah akses dashboard jika belum login sebagai pemilik
+      if (mode === 'dashboard' && !adminUser) {
+        openLoginModal();
+        return;
+      }
+
+      const formView = document.getElementById('view-form');
+      const dashView = document.getElementById('view-dashboard');
+      const btnForm = document.getElementById('btn-mode-form');
+      const btnDash = document.getElementById('btn-mode-dashboard');
+
+      if (mode === 'form') {
+        formView.classList.remove('hidden');
+        dashView.classList.add('hidden');
+        btnForm.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white shadow-md shadow-emerald-600/25 flex items-center justify-center gap-2';
+        btnDash.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-emerald-800 hover:bg-white/70 flex items-center justify-center gap-2';
+      } else {
+        formView.classList.add('hidden');
+        dashView.classList.remove('hidden');
+        btnDash.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white shadow-md shadow-emerald-600/25 flex items-center justify-center gap-2';
+        btnForm.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-emerald-800 hover:bg-white/70 flex items-center justify-center gap-2';
+        renderDashboard();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.goStep = function(step) {
+      document.querySelectorAll('.step-section').forEach(el => el.classList.remove('active'));
+      const target = typeof step === 'number' ? document.getElementById(`step-${step}`) : document.getElementById(`step-${step}`);
+      if (target) target.classList.add('active');
+
+      const progContainer = document.getElementById('progress-container');
+      const progBar = document.getElementById('progress-bar');
+      const progLabel = document.getElementById('progress-label');
+      const progPct = document.getElementById('progress-percent');
+
+      if (typeof step === 'number' && step >= 1 && step <= 7) {
+        currentStep = step;
+        progContainer.classList.remove('hidden');
+        const pct = Math.round((step / 7) * 100);
+        progBar.style.width = `${pct}%`;
+        progLabel.textContent = `Bagian ${step} dari 7`;
+        progPct.textContent = `${pct}%`;
+      } else {
+        progContainer.classList.add('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.startQuestionnaire = function() {
+      if (!document.getElementById('consent-check').checked) {
+        showToast('Silakan centang persetujuan responden terlebih dahulu.', '⚠️');
+        return;
+      }
+      goStep(1);
+    };
+
+    window.validateStepA = function() {
+      const a1 = document.querySelector('input[name="A1"]:checked')?.value;
+      const a2 = document.querySelector('input[name="A2"]:checked')?.value;
+      if (!a1 || !a2) {
+        showToast('Mohon jawab kedua pertanyaan penyaring (A1 dan A2).', '⚠️');
+        return;
+      }
+      if (a1 === 'Tidak' || a2 === 'Tidak') {
+        goStep('screened');
+        return;
+      }
+      goStep(2);
+    };
+
+    window.toggleOtherResidence = function() {
+      const otherInput = document.getElementById('b-tinggal-lain');
+      const isOther = document.getElementById('tt-lainnya').checked;
+      otherInput.classList.toggle('hidden', !isOther);
+    };
+
+    window.validateStepB = function() {
+      const jk = document.querySelector('input[name="b-jk"]:checked')?.value;
+      const usia = document.getElementById('b-usia').value;
+      const fakultas = document.getElementById('b-fakultas').value;
+      const angkatan = document.getElementById('b-angkatan').value;
+      const tinggal = document.querySelector('input[name="b-tinggal"]:checked')?.value;
+      if (!jk || !usia || !fakultas || !angkatan || !tinggal) {
+        showToast('Mohon lengkapi seluruh kolom wajib pada Identitas Responden.', '⚠️');
+        return;
+      }
+      if (tinggal === 'Lainnya' && !document.getElementById('b-tinggal-lain').value.trim()) {
+        showToast('Mohon sebutkan tempat tinggal lainnya.', '⚠️');
+        return;
+      }
+      goStep(3);
+    };
+
+    window.calcTotalIncome = function() {
+      const c1 = Math.max(0, Number(document.getElementById('c1').value) || 0);
+      const c2 = Math.max(0, Number(document.getElementById('c2').value) || 0);
+      const c3 = Math.max(0, Number(document.getElementById('c3').value) || 0);
+      const c4 = c1 + c2 + c3;
+      document.getElementById('c4-display').textContent = 'Rp ' + c4.toLocaleString('id-ID');
+      return { c1, c2, c3, c4 };
+    };
+
+    window.validateStepC = function() {
+      calcTotalIncome();
+      goStep(4);
+    };
+
+    window.validateLikertStep = function(groupKey, nextStep) {
+      const missing = QUESTIONS[groupKey].filter(q => !document.querySelector(`input[name="${q.id}"]:checked`));
+      if (missing.length > 0) {
+        showToast(`Masih ada ${missing.length} pernyataan yang belum dijawab (${missing[0].id}).`, '⚠️');
+        return;
+      }
+      goStep(nextStep);
+    };
+
+    window.submitQuestionnaire = async function() {
+      const missingY = QUESTIONS.Y.filter(q => !document.querySelector(`input[name="${q.id}"]:checked`));
+      if (missingY.length > 0) {
+        showToast(`Masih ada ${missingY.length} pernyataan yang belum dijawab (${missingY[0].id}).`, '⚠️');
+        return;
+      }
+
+      const btn = document.getElementById('btn-submit');
+      btn.disabled = true;
+      btn.innerHTML = 'Menyimpan Data...';
+
+      const { c1, c2, c3, c4 } = calcTotalIncome();
+      let tinggal = document.querySelector('input[name="b-tinggal"]:checked').value;
+      if (tinggal === 'Lainnya') {
+        tinggal = 'Lainnya: ' + document.getElementById('b-tinggal-lain').value.trim();
+      }
+
+      const payload = {
+        timestampMs: Date.now(),
+        timestampText: new Date().toLocaleString('id-ID'),
+        nama: document.getElementById('b-nama').value.trim() || 'Anonim',
+        jk: document.querySelector('input[name="b-jk"]:checked').value,
+        usia: Number(document.getElementById('b-usia').value),
+        fakultas: document.getElementById('b-fakultas').value,
+        angkatan: Number(document.getElementById('b-angkatan').value),
+        tinggal,
+        C1: c1, C2: c2, C3: c3, C4: c4,
+        totalX1: 0, totalX3: 0, totalX4: 0, totalY: 0
+      };
+
+      ['H', 'P', 'G', 'Y'].forEach(key => {
+        let sum = 0;
+        QUESTIONS[key].forEach(q => {
+          const val = Number(document.querySelector(`input[name="${q.id}"]:checked`).value);
+          payload[q.id] = val;
+          sum += val;
+        });
+        if (key === 'H') payload.totalX1 = sum;
+        if (key === 'P') payload.totalX3 = sum;
+        if (key === 'G') payload.totalX4 = sum;
+        if (key === 'Y') payload.totalY = sum;
+      });
+
+      try {
+        // Responden umum dapat langsung mengirim data tanpa perlu login
+        if (db && collectionPath) {
+          await addDoc(collectionPath, { ...payload, createdAt: serverTimestamp() });
+        } else {
+          responsesData.unshift({ id: 'local-' + Date.now(), ...payload });
+          updateNavBadge();
+          renderDashboard();
+        }
+        showToast('Jawaban berhasil disimpan ke tabulasi!', '✅');
+        goStep(8);
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal menyimpan data. Silakan coba lagi.', '❌');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Kirim Jawaban Kuesioner <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+      }
+    };
+
+    window.resetQuestionnaire = function() {
+      document.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(el => el.checked = false);
+      document.getElementById('b-nama').value = '';
+      document.getElementById('b-usia').value = '';
+      document.getElementById('b-fakultas').value = '';
+      document.getElementById('b-angkatan').value = '';
+      document.getElementById('b-tinggal-lain').value = '';
+      document.getElementById('b-tinggal-lain').classList.add('hidden');
+      document.getElementById('c1').value = 0;
+      document.getElementById('c2').value = 0;
+      document.getElementById('c3').value = 0;
+      calcTotalIncome();
+      goStep(0);
+    };
+
+    // ==================== DASHBOARD & TABULASI ====================
+    function updateNavBadge() {
+      document.getElementById('nav-count-badge').textContent = responsesData.length;
+    }
+
+    function buildTableHeader() {
+      const cols = [
+        'Timestamp', 'Nama/Inisial', 'JK', 'Usia', 'Fakultas', 'Angkatan', 'Tempat Tinggal',
+        'C1', 'C2', 'C3', 'C4 (Total)',
+        ...QUESTIONS.H.map(q => q.id), 'Total X1',
+        ...QUESTIONS.P.map(q => q.id), 'Total X3',
+        ...QUESTIONS.G.map(q => q.id), 'Total X4',
+        ...QUESTIONS.Y.map(q => q.id), 'Total Y'
+      ];
+      document.getElementById('tabulation-thead').innerHTML = `<tr>${cols.map(c => `<th class="px-3 py-3 border-r border-emerald-800/60">${c}</th>`).join('')}</tr>`;
+    }
+
+    function renderDashboard() {
+      const n = responsesData.length;
+      document.getElementById('stat-total').textContent = n;
+
+      let avgInc = 0, avgX1 = 0, avgX3 = 0, avgX4 = 0, avgY = 0;
+      const facCounts = { FEB: 0, FPPK: 0, FST: 0, FH: 0, FISIP: 0, FKIK: 0 };
+
+      if (n > 0) {
+        responsesData.forEach(r => {
+          avgInc += Number(r.C4 || 0);
+          avgX1 += Number(r.totalX1 || 0);
+          avgX3 += Number(r.totalX3 || 0);
+          avgX4 += Number(r.totalX4 || 0);
+          avgY += Number(r.totalY || 0);
+          if (facCounts[r.fakultas] !== undefined) facCounts[r.fakultas]++;
+        });
+        avgInc = Math.round(avgInc / n);
+        avgX1 = (avgX1 / n).toFixed(1);
+        avgX3 = (avgX3 / n).toFixed(1);
+        avgX4 = (avgX4 / n).toFixed(1);
+        avgY = (avgY / n).toFixed(1);
+      }
+
+      document.getElementById('stat-income').textContent = 'Rp ' + avgInc.toLocaleString('id-ID');
+      document.getElementById('stat-x1').textContent = avgX1;
+      document.getElementById('stat-x3').textContent = avgX3;
+      document.getElementById('stat-x4').textContent = avgX4;
+      document.getElementById('stat-y').textContent = avgY;
+
+      // Render Table
+      const tbody = document.getElementById('tabulation-tbody');
+      if (n === 0) {
+        tbody.innerHTML = '<tr><td colspan="52" class="py-12 text-center text-slate-400">Belum ada data responden masuk. Bagikan tautan kuesioner untuk mulai mengumpulkan data.</td></tr>';
+      } else {
+        tbody.innerHTML = responsesData.map(r => {
+          const cells = [
+            r.timestampText || '-',
+            r.nama || 'Anonim',
+            r.jk,
+            r.usia,
+            r.fakultas,
+            r.angkatan,
+            r.tinggal,
+            r.C1, r.C2, r.C3, `<strong>${Number(r.C4).toLocaleString('id-ID')}</strong>`,
+            ...QUESTIONS.H.map(q => r[q.id] ?? ''), `<strong class="text-emerald-700">${r.totalX1}</strong>`,
+            ...QUESTIONS.P.map(q => r[q.id] ?? ''), `<strong class="text-emerald-700">${r.totalX3}</strong>`,
+            ...QUESTIONS.G.map(q => r[q.id] ?? ''), `<strong class="text-emerald-700">${r.totalX4}</strong>`,
+            ...QUESTIONS.Y.map(q => r[q.id] ?? ''), `<strong class="text-amber-600">${r.totalY}</strong>`
+          ];
+          return `<tr class="hover:bg-emerald-50/60 transition">${cells.map(val => `<td class="px-3 py-2.5 border-r border-slate-100">${val}</td>`).join('')}</tr>`;
+        }).join('');
+      }
+
+      // Render Charts
+      const ctxScores = document.getElementById('chart-scores');
+      if (ctxScores) {
+        if (chartScoresInstance) chartScoresInstance.destroy();
+        chartScoresInstance = new Chart(ctxScores, {
+          type: 'bar',
+          data: {
+            labels: ['Harga (X1)', 'Preferensi (X3)', 'Gaya Hidup (X4)', 'Konsumsi (Y)'],
+            datasets: [{
+              label: 'Rata-rata Skor',
+              data: [Number(avgX1), Number(avgX3), Number(avgX4), Number(avgY)],
+              backgroundColor: ['#0d9488', '#059669', '#0891b2', '#f59e0b'],
+              borderRadius: 10
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+          }
+        });
+      }
+
+      const ctxFac = document.getElementById('chart-faculty');
+      if (ctxFac) {
+        if (chartFacultyInstance) chartFacultyInstance.destroy();
+        chartFacultyInstance = new Chart(ctxFac, {
+          type: 'doughnut',
+          data: {
+            labels: Object.keys(facCounts),
+            datasets: [{
+              data: Object.values(facCounts),
+              backgroundColor: ['#059669', '#10b981', '#0d9488', '#f59e0b', '#fbbf24', '#047857']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+          }
+        });
+      }
+    }
+
+    // ==================== EXPORT CSV ====================
+    window.exportToCSV = function() {
+      if (responsesData.length === 0) {
+        showToast('Belum ada data untuk diekspor.', '⚠️');
+        return;
+      }
+      const headers = [
+        'Timestamp', 'Nama_Inisial', 'JK', 'Usia', 'Fakultas', 'Angkatan', 'Tempat_Tinggal',
+        'C1', 'C2', 'C3', 'C4_Total',
+        ...QUESTIONS.H.map(q => q.id), 'Total_X1',
+        ...QUESTIONS.P.map(q => q.id), 'Total_X3',
+        ...QUESTIONS.G.map(q => q.id), 'Total_X4',
+        ...QUESTIONS.Y.map(q => q.id), 'Total_Y'
+      ];
+      const rows = responsesData.map(r => [
+        `"${(r.timestampText || '').replace(/"/g, '""')}"`,
+        `"${(r.nama || 'Anonim').replace(/"/g, '""')}"`,
+        `"${r.jk}"`, r.usia, `"${r.fakultas}"`, r.angkatan, `"${(r.tinggal || '').replace(/"/g, '""')}"`,
+        r.C1, r.C2, r.C3, r.C4,
+        ...QUESTIONS.H.map(q => r[q.id]), r.totalX1,
+        ...QUESTIONS.P.map(q => r[q.id]), r.totalX3,
+        ...QUESTIONS.G.map(q => r[q.id]), r.totalX4,
+        ...QUESTIONS.Y.map(q => r[q.id]), r.totalY
+      ].join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Tabulasi_Kuesioner_Halal_UBB_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('File CSV siap olah SPSS/Excel berhasil diunduh!', '📥');
+    };
+
+    // ==================== DELETE MODAL ====================
+    window.openDeleteModal = function() {
+      if (responsesData.length === 0) {
+        showToast('Tidak ada data untuk dihapus.', 'ℹ️');
+        return;
+      }
+      document.getElementById('delete-modal').classList.remove('hidden');
+    };
+    window.closeDeleteModal = function() {
+      document.getElementById('delete-modal').classList.add('hidden');
+    };
+    window.confirmDeleteAll = async function() {
+      closeDeleteModal();
+      try {
+        if (db && adminUser && collectionPath) {
+          for (const item of responsesData) {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'halal_responses', item.id));
+          }
+        } else {
+          responsesData = [];
+          updateNavBadge();
+          renderDashboard();
+        }
+        showToast('Semua data tabulasi berhasil dihapus.', '🗑️');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal menghapus data.', '❌');
+      }
+    };
+
+    // ==================== TOAST ====================
+    let toastTimer = null;
+    function showToast(msg, icon = 'ℹ️') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    // ==================== 3D TILT EFFECT ====================
+    function initTiltCards() {
+      document.querySelectorAll('.tilt-card').forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+          const rotateX = ((y - centerY) / centerY) * -3.5;
+          const rotateY = ((x - centerX) / centerX) * 3.5;
+          card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.01, 1.01, 1.01)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+        });
+      });
+    }
+
+    // ==================== THREE.JS 3D BACKGROUND ====================
+    function initThreeBackground() {
+      const canvas = document.getElementById('bg-3d-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 26;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+      scene.add(ambientLight);
+      const dirLight = new THREE.DirectionalLight(0xfbbf24, 0.8);
+      dirLight.position.set(10, 15, 20);
+      scene.add(dirLight);
+
+      const shapes = [];
+      const emeraldMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.3, metalness: 0.15, transparent: true, opacity: 0.25 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.55, transparent: true, opacity: 0.28 });
+      const tealMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.35, metalness: 0.1, transparent: true, opacity: 0.2 });
+
+      const geometries = [
+        new THREE.OctahedronGeometry(1.4),
+        new THREE.TorusGeometry(1.1, 0.35, 16, 36),
+        new THREE.IcosahedronGeometry(1.1),
+        new THREE.CylinderGeometry(1, 1, 0.28, 24) // Koin 3D
+      ];
+
+      for (let i = 0; i < 18; i++) {
+        const geom = geometries[i % geometries.length];
+        const mat = i % 3 === 0 ? goldMat : (i % 2 === 0 ? emeraldMat : tealMat);
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.position.set(
+          (Math.random() - 0.5) * 44,
+          (Math.random() - 0.5) * 28,
+          (Math.random() - 0.5) * 18
+        );
+        mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+        const scale = 0.7 + Math.random() * 1.1;
+        mesh.scale.set(scale, scale, scale);
+        scene.add(mesh);
+        shapes.push({
+          mesh,
+          rx: (Math.random() - 0.5) * 0.008,
+          ry: (Math.random() - 0.5) * 0.01,
+          speed: 0.4 + Math.random() * 0.8,
+          offset: Math.random() * Math.PI * 2
+        });
+      }
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const elapsed = clock.getElapsedTime();
+        shapes.forEach(s => {
+          s.mesh.rotation.x += s.rx;
+          s.mesh.rotation.y += s.ry;
+          s.mesh.position.y += Math.sin(elapsed * s.speed + s.offset) * 0.008;
+        });
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener('load', () => {
+      renderLikertSection('H');
+      renderLikertSection('P');
+      renderLikertSection('G');
+      renderLikertSection('Y');
+      buildTableHeader();
+      initTiltCards();
+      initThreeBackground();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
